@@ -237,3 +237,44 @@ class Solution:
         return [dfs(x, y, set()) for x, y in queries]
         
 
+
+# 5. Course Schedule
+# There are a total of numCourses courses you have to take, labeled from 0 to numCourses - 1. You are given an array prerequisites where prerequisites[i] = [ai, bi] indicates that you must take course bi first if you want to take course ai.
+# For example, the pair [0, 1], indicates that to take course 0 you have to first take course 1.
+# Return true if you can finish all courses. Otherwise, return false.
+# Example 1: Input: numCourses = 2, prerequisites = [[1,0]. Output: true
+# Explanation: There are a total of 2 courses to take.  To take course 1 you should have finished course 0. So it is possible.
+# Example 2: Input: numCourses = 2, prerequisites = [[1,0],[0,1]]. Output: false
+# Explanation: There are a total of 2 courses to take.  To take course 1 you should have finished course 0, and to take course 0 you should also have finished course 1. So it is impossible.
+
+
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:
+
+        # 初始化入度数组和邻接表
+        in_degree = [0] * numCourses # 记录每门课的入度（前置课程数量）
+        g = [[] for _ in range(numCourses)] # g[b]存放修完b后能解锁的课程
+        
+        # 2 建图：prerequisites 中[course, pre] 表示修course 前必须先修pre
+        for course, pre in prerequisites:
+            g[pre].append(course) # 边：pre -> course
+            in_degree[course] += 1 # course 的前置依赖+1
+        
+        # 将所有入度为0的课程（无需前置课）加入队列
+        q = deque([i for i in range(numCourses) if in_degree[i] == 0])
+
+        learned_c = 0 # 记录已成功修完的课程数量
+
+        # 开始BFS拓扑排序
+        while q:
+            cur = q.popleft()
+            learned_c += 1
+
+            # 遍历修完cur后可以解锁的后续课程
+            for next_course in g[cur]:
+                in_degree[next_course] -= 1 # 前置要求减少1个
+                # 如果该后续课程的所有前置要求都已满足，加入队列
+                if in_degree[next_course] == 0:
+                    q.append(next_course)
+        
+        return learned_c == numCourses # 判断是否修完了所有的课程
