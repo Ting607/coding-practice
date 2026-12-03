@@ -165,3 +165,75 @@ class Solution:
         return dfs(node)
 
         
+
+# 4. Evaluate Division
+# You are given an array of variable pairs equations and an array of real numbers values, where equations[i] = [Ai, Bi] and values[i] represent the equation Ai / Bi = values[i]. Each Ai or Bi is a string that represents a single variable.
+# You are also given some queries, where queries[j] = [Cj, Dj] represents the jth query where you must find the answer for Cj / Dj = ?.
+# Return the answers to all queries. If a single answer cannot be determined, return -1.0.
+# Note: The input is always valid. You may assume that evaluating the queries will not result in division by zero and that there is no contradiction.
+# Note: The variables that do not occur in the list of equations are undefined, so the answer cannot be determined for them.
+# Example 1: Input: equations = [["a","b"],["b","c"]], values = [2.0,3.0], queries = [["a","c"],["b","a"],["a","e"],["a","a"],["x","x"]]. Output: [6.00000,0.50000,-1.00000,1.00000,-1.00000]
+# Explanation:  Given: a / b = 2.0, b / c = 3.0  queries are: a / c = ?, b / a = ?, a / e = ?, a / a = ?, x / x = ?  return: [6.0, 0.5, -1.0, 1.0, -1.0 ] note: x is undefined => -1.0
+# Example 2: Input: equations = [["a","b"],["b","c"],["bc","cd"]], values = [1.5,2.5,5.0], queries = [["a","c"],["c","b"],["bc","cd"],["cd","bc"]]. Output: [3.75000,0.40000,5.00000,0.20000]
+# Example 3: Input: equations = [["a","b"]], values = [0.5], queries = [["a","b"],["b","a"],["a","c"],["x","y"]]. Output: [0.50000,2.00000,-1.00000,-1.00000]
+
+
+class Solution:
+    def calcEquation(self, equations: List[List[str]], values: List[float], queries: List[List[str]]) -> List[float]:
+        
+      # 1. graph = defaultdict(dict)
+	    # • 普通字典的问题：如果你直接写 graph = {}，接着执行 graph['a']['b'] = 2.0，当 'a' 还没在 graph 里时，Python 会报错 KeyError: 'a'。
+	    # • defaultdict(dict) 的作用：它表示“当访问一个不存在的外层键时，自动帮我创建一个空字典 {} 作为默认值”。这样就可以直接写 graph[a][b] = val，无需先判断 if a not in graph:。
+	    # • 结构示例：最终生成的 graph 长这样：{'a': {'b': 2.0}, 'b': {'a': 0.5, 'c': 3.0}, 'c': {'b': 0.333...}}。
+
+        g = defaultdict(dict) # 构建带权有向图， g[起点][终点] = 权重
+        for (a, b), val in zip(equations, values):
+            g[a][b] = val     # a/b
+            g[b][a] = 1.0/val # b/a
+
+        # 方法一：定义bfs函数， 计算start/end 的结果
+        def bfs(start: str, end: str) -> float: 
+            if start not in g or end not in g:
+                return -1.0   # 如果变量没在等式中出现， 返回-1.0
+            if start == end:
+                return 1.0    # 如果起点等于终点，返回1.0
+
+            q = deque([(start, 1.0)]) # 队列存储：（当前节点，从start到当前节点的累乘结果）
+            c = {start}   # 记录已访问节点，防止环路死循环
+
+            while q:
+                cur, cur_p = q.popleft()
+
+                if cur == end:  # 到达目标节点，返回累乘商
+                    return cur_p
+                
+                for neighbor, weight in g[cur].items(): # 遍历当前节点的所有邻居及对应权重
+                    if neighbor not in c:
+                        c.add(neighbor)
+                        q.append((neighbor, cur_p * weight))
+                
+            return -1.0 # 遍历完所有连通节点仍未找到end， 说明无法推导出结果
+
+        
+        return [bfs(x,y) for x,y in queries] # 对每个查询执行bfs并收集结果
+      
+
+       # 方法二：定义dfs函数
+        def dfs(cur: str, target: str, c: set) -> float:
+            if cur not in g or target not in g:
+                return -1.0
+            if cur == target:
+                return 1.0
+            
+            c.add(cur)
+            for neighbor, weight in g[cur].items():
+                if neighbor not in c:
+                    res = dfs(neighbor, target, c)
+                    if res != -1.0:
+                        return weight * res
+            
+            return -1.0
+
+        return [dfs(x, y, set()) for x, y in queries]
+        
+
