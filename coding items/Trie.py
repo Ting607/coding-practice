@@ -135,11 +135,6 @@ class WordDictionary:
                 return dfs(index + 1, node[ch])
 
         return dfs(0, self.root)
-                
-
-
-        
-
 
 # Your WordDictionary object will be instantiated and called as such:
 # obj = WordDictionary()
@@ -147,3 +142,45 @@ class WordDictionary:
 # param_2 = obj.search(word)
 
 
+
+# 3. Word Search II
+# Given an m x n board of characters and a list of strings words, return all words on the board.
+# Each word must be constructed from letters of sequentially adjacent cells, where adjacent cells are horizontally or vertically neighboring. The same letter cell may not be used more than once in a word.
+# Example 1: Input: board = [["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]], words = ["oath","pea","eat","rain"]. Output: ["eat","oath"]
+# Example 2: Input: board = [["a","b"],["c","d"]], words = ["abcb"]. Output: []
+
+
+class Solution:
+    def findWords(self, board: list[list[str]], words: list[str]) -> list[str]:
+        def dfs(x,y, root):
+            s = board[x][y]
+            cur = root[s]
+            word = cur.pop('#', False)
+            if word:
+                res.append(word)
+            board[x][y] = '*'
+            for i, j in [(0,1), (0,-1), (1,0), (-1,0)]:
+                curi, curj = i + x, j + y
+                if 0 <= curi < m and 0 <= curj < n and board[curi][curj] in cur:
+                    dfs(curi, curj, cur)
+            board[x][y] = s
+            if not cur:
+                root.pop(s)
+            
+        trie = {}
+        for word in words:
+            cur = trie
+            for s in word:
+                cur = cur.setdefault(s, {})
+            cur['#'] = word
+        
+        m, n =len(board), len(board[0])
+        res = []
+
+        for i in range(m):
+            for j in range(n):
+                if board[i][j] in trie:
+                    dfs(i, j, trie)
+        
+        return res
+        
